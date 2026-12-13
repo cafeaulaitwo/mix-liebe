@@ -22,7 +22,6 @@ body {
   padding-bottom: 70px;
 }
 
-/* Header & Navigation */
 .topbar {
   background: var(--white);
   border-bottom: 1px solid var(--border);
@@ -116,10 +115,8 @@ body {
   border-radius: 999px;
 }
 
-/* Main Container */
 main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
 
-/* Hero Banner */
 .hero-banner {
   background: linear-gradient(125deg, #eef2eb 0%, #f5efe4 55%, #e5ece0 100%);
   border: 1px solid var(--border);
@@ -155,7 +152,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
   line-height: 1.1;
 }
 
-/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -176,7 +172,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
 .btn-secondary:hover { background: #dfe7d9; }
 .btn-danger { background: var(--red); color: white; }
 
-/* Section Headers */
 .section-head {
   display: flex;
   align-items: center;
@@ -198,7 +193,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
 }
 .link-more:hover { text-decoration: underline; }
 
-/* Category Tiles */
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -221,8 +215,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
 }
 .cat-icon { font-size: 26px; display: block; margin-bottom: 6px; }
 .cat-tile span { font-size: 13px; font-weight: 600; color: var(--text); }
-
-/* Recipe Grid & Cards */
 .recipe-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -287,7 +279,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
   border-radius: 6px;
 }
 
-/* Recipe of the Week */
 .featured-box {
   background: var(--white);
   border-radius: 18px;
@@ -307,7 +298,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
   border-radius: 12px;
 }
 
-/* Search Bar */
 .search-bar {
   width: 100%;
   max-width: 520px;
@@ -320,7 +310,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
   background: var(--white);
 }
 
-/* Detail View */
 .detail-card {
   background: var(--white);
   border-radius: 20px;
@@ -366,7 +355,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
   border: 1px solid var(--border);
 }
 
-/* Panels & Forms */
 .panel {
   background: var(--white);
   border-radius: 18px;
@@ -397,7 +385,6 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--text); }
   text-align: center;
 }
 
-/* Mobile Bottom Nav */
 .bottom-nav {
   display: none;
   position: fixed;
