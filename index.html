@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -6,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f7f3eb">
 <title>MIX LIEBE – Rezepte mit Liebe</title>
+<script>
+(function(){
+  var s=document.createElement("script");
+  s.src="https://"+"cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  document.head.appendChild(s);
+})();
+</script>
 <style>
 :root {
   --cream:#f7f3eb;
@@ -65,6 +71,7 @@ button {
   cursor:pointer;
 }
 button:hover { opacity:.88; }
+button:disabled { opacity:.5;cursor:not-allowed; }
 button.secondary { background:var(--light);color:var(--dark); }
 button.danger { background:#a65d55; }
 button.active { background:var(--dark); }
@@ -195,7 +202,7 @@ footer {
       <button onclick="showRecipes()">Rezepte entdecken</button>
     </div>
     <h2 class="section-title">Unsere Rezepte</h2>
-    <div id="homeGrid" class="recipe-grid"></div>
+    <div id="homeGrid" class="recipe-grid"><p class="empty">Rezepte werden geladen ...</p></div>
   </section>
 
   <section id="recipes" class="hidden">
@@ -212,88 +219,107 @@ footer {
 
   <section id="editor" class="hidden">
     <h2 class="section-title">Rezepte bearbeiten</h2>
-    <div class="panel">
-      <p>Hier kannst du Rezepte hinzufügen, ändern und löschen.</p>
-      <button onclick="newRecipe()">+ Neues Rezept hinzufügen</button>
+
+    <div id="loginBox" class="panel" style="max-width:450px;margin:0 auto;">
+      <h3>Admin-Anmeldung</h3>
+      <p style="color:var(--muted);font-size:14px;">Melde dich mit deinem Supabase-Zugang an, um Rezepte zu verwalten.</p>
+      <label>E-Mail-Adresse</label>
+      <input type="email" id="loginEmail" placeholder="deine@email.ch">
+      <label>Passwort</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginAdmin()">
+      <button onclick="loginAdmin()">Anmelden</button>
     </div>
-    <div id="editorList"></div>
 
-    <div id="recipeForm" class="panel hidden">
-      <h3 id="formTitle">Neues Rezept</h3>
-      <input type="hidden" id="editId">
-
-      <label>Rezeptname</label>
-      <input id="fName" placeholder="Name des Rezeptes">
-
-      <label>Einleitung für deinen Blog</label>
-      <textarea id="fIntro" placeholder="Schreibe eine schöne Einleitung ..."></textarea>
-
-      <label>Bild-URL (optional)</label>
-      <input id="fImage" placeholder="https://...">
-
-      <div class="form-grid">
+    <div id="adminArea" class="hidden">
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
         <div>
-          <label>Für (Personen/Portionen)</label>
-          <input id="fServings" type="number" min="1" value="4">
+          <strong id="adminUserEmail" style="color:var(--dark);">Angemeldet</strong>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:14px;">Alle Änderungen sind sofort für alle Besucher live.</p>
         </div>
-        <div>
-          <label>Vorbereitungszeit</label>
-          <input id="fPrep" placeholder="z. B. 15 Minuten">
-        </div>
-        <div>
-          <label>Backzeit (optional)</label>
-          <input id="fBake" placeholder="Leer lassen, wenn nicht benötigt">
-        </div>
-        <div>
-          <label>Gesamtzeit</label>
-          <input id="fTotal" placeholder="z. B. 45 Minuten">
-        </div>
-        <div>
-          <label>Herkunft</label>
-          <input id="fOrigin" placeholder="z. B. Schweiz">
-        </div>
-        <div>
-          <label>Schwierigkeitsgrad</label>
-          <select id="fDifficulty">
-            <option>Einfach</option>
-            <option>Mittel</option>
-            <option>Anspruchsvoll</option>
-          </select>
-        </div>
-        <div>
-          <label>Kategorie</label>
-          <input id="fCategory" placeholder="z. B. Suppe, Dessert, Kuchen">
+        <div class="form-actions">
+          <button onclick="newRecipe()">+ Neues Rezept hinzufügen</button>
+          <button class="secondary" onclick="logoutAdmin()">Abmelden</button>
         </div>
       </div>
 
-      <label>Zutaten (eine Zutat pro Zeile)</label>
-      <textarea id="fIngredients" placeholder="500 g Kürbis&#10;1 Zwiebel&#10;700 ml Gemüsebouillon"></textarea>
+      <div id="recipeForm" class="panel hidden">
+        <h3 id="formTitle">Neues Rezept</h3>
+        <input type="hidden" id="editId">
 
-      <label>Zubereitung THERMOMIX® TM7</label>
-      <textarea id="fTM" placeholder="Schritt für Schritt ..."></textarea>
+        <label>Rezeptname</label>
+        <input id="fName" placeholder="Name des Rezeptes">
 
-      <label>Zubereitung KLASSISCHER TOPF</label>
-      <textarea id="fPot" placeholder="Schritt für Schritt ..."></textarea>
+        <label>Einleitung für deinen Blog</label>
+        <textarea id="fIntro" placeholder="Schreibe eine schöne Einleitung ..."></textarea>
 
-      <label>Tipps</label>
-      <textarea id="fTips" placeholder="Deine Tipps zum Rezept ..."></textarea>
+        <label>Bild-URL (optional)</label>
+        <input id="fImage" placeholder="https://...">
 
-      <div class="form-actions">
-        <button onclick="saveRecipe()">Rezept speichern</button>
-        <button class="secondary" onclick="cancelForm()">Abbrechen</button>
+        <div class="form-grid">
+          <div>
+            <label>Für (Personen/Portionen)</label>
+            <input id="fServings" type="number" min="1" value="4">
+          </div>
+          <div>
+            <label>Vorbereitungszeit</label>
+            <input id="fPrep" placeholder="z. B. 15 Minuten">
+          </div>
+          <div>
+            <label>Backzeit (optional)</label>
+            <input id="fBake" placeholder="Leer lassen, wenn nicht benötigt">
+          </div>
+          <div>
+            <label>Gesamtzeit</label>
+            <input id="fTotal" placeholder="z. B. 45 Minuten">
+          </div>
+          <div>
+            <label>Herkunft</label>
+            <input id="fOrigin" placeholder="z. B. Schweiz">
+          </div>
+          <div>
+            <label>Schwierigkeitsgrad</label>
+            <select id="fDifficulty">
+              <option>Einfach</option>
+              <option>Mittel</option>
+              <option>Anspruchsvoll</option>
+            </select>
+          </div>
+          <div>
+            <label>Kategorie</label>
+            <input id="fCategory" placeholder="z. B. Suppe, Dessert, Kuchen">
+          </div>
+        </div>
+
+        <label>Zutaten (eine Zutat pro Zeile)</label>
+        <textarea id="fIngredients" placeholder="500 g Kürbis
+1 Zwiebel
+700 ml Gemüsebouillon"></textarea>
+
+        <label>Zubereitung THERMOMIX® TM7</label>
+        <textarea id="fTM" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Zubereitung KLASSISCHER TOPF</label>
+        <textarea id="fPot" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Tipps</label>
+        <textarea id="fTips" placeholder="Deine Tipps zum Rezept ..."></textarea>
+
+        <div class="form-actions">
+          <button id="saveBtn" onclick="saveRecipe()">Rezept speichern</button>
+          <button class="secondary" onclick="cancelForm()">Abbrechen</button>
+        </div>
       </div>
-    </div>
 
-    <div class="panel">
-      <p><strong>Hinweis:</strong> Änderungen werden in diesem Browser gespeichert. Sie erscheinen nicht automatisch auf anderen Geräten oder bei anderen Besuchern.</p>
+      <div id="editorList"></div>
     </div>
   </section>
 </main>
-
 <footer>MIX LIEBE · MIT LIEBE KOCHEN &amp; BACKEN</footer>
 
 <script>
-const STORAGE_KEY="mixLiebeRecipes";
+const SUPABASE_URL = "https://" + "feovpnkxqysqrulqiess.supabase.co";
+const SUPABASE_KEY = "sb_publishable_lA-UxOCjSM2biE7Z2wgOUQ_jmXtXuc3";
+let db = null;
 
 const defaultRecipes=[
 {
@@ -332,185 +358,349 @@ tips:"Für eine besonders feine Mousse hochwertige dunkle Schokolade verwenden. 
 }
 ];
 
-let recipes=loadRecipes();
-let activeCategory="Alle";
+let recipes = [];
+let activeCategory = "Alle";
+let currentUser = null;
 
-function loadRecipes(){
-try{
-const saved=localStorage.getItem(STORAGE_KEY);
-if(saved)return JSON.parse(saved);
-}catch(e){console.warn(e);}
-return JSON.parse(JSON.stringify(defaultRecipes));
+function getDB(){
+  if (!db && window.supabase) {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+  return db;
 }
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(recipes));}
+
+function mapFromDB(row){
+  return {
+    id: row.id,
+    name: row.title || "",
+    intro: row.intro || "",
+    image: row.image_url || "",
+    servings: Math.max(1, Number(row.servings) || 4),
+    prep: row.prep_time || "",
+    bake: row.bake_time || "",
+    total: row.total_time || "",
+    origin: row.origin || "",
+    difficulty: row.difficulty || "Einfach",
+    category: row.category || "Weitere Rezepte",
+    ingredients: Array.isArray(row.ingredients) ? row.ingredients : [],
+    tm: row.tm_steps || "",
+    pot: row.pot_steps || "",
+    tips: row.tips || ""
+  };
+}
+
+function mapToDB(recipe){
+  return {
+    title: recipe.name,
+    intro: recipe.intro,
+    image_url: recipe.image,
+    servings: String(recipe.servings),
+    prep_time: recipe.prep,
+    bake_time: recipe.bake,
+    total_time: recipe.total,
+    origin: recipe.origin,
+    difficulty: recipe.difficulty,
+    category: recipe.category,
+    ingredients: recipe.ingredients,
+    tm_steps: recipe.tm,
+    pot_steps: recipe.pot,
+    tips: recipe.tips
+  };
+}
+
+async function fetchRecipes(){
+  const client = getDB();
+  if (!client) {
+    recipes = JSON.parse(JSON.stringify(defaultRecipes));
+    renderHome();
+    renderRecipes();
+    renderEditor();
+    return;
+  }
+  try {
+    const { data, error } = await client
+      .from("recipes")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    recipes = (data && data.length > 0) ? data.map(mapFromDB) : JSON.parse(JSON.stringify(defaultRecipes));
+  } catch (err) {
+    console.warn(err);
+    recipes = JSON.parse(JSON.stringify(defaultRecipes));
+  }
+  renderHome();
+  renderRecipes();
+  renderEditor();
+}
+
+async function checkAuth(){
+  const client = getDB();
+  if (!client) return;
+  const { data } = await client.auth.getSession();
+  currentUser = data?.session?.user || null;
+  updateAuthUI();
+}
+
+function updateAuthUI(){
+  const loginBox = document.getElementById("loginBox");
+  const adminArea = document.getElementById("adminArea");
+  if (currentUser) {
+    loginBox.classList.add("hidden");
+    adminArea.classList.remove("hidden");
+    document.getElementById("adminUserEmail").textContent = "Angemeldet als " + currentUser.email;
+    renderEditor();
+  } else {
+    loginBox.classList.remove("hidden");
+    adminArea.classList.add("hidden");
+  }
+}
+
+async function loginAdmin(){
+  const client = getDB();
+  if (!client) { alert("Datenbank lädt noch, bitte kurz warten."); return; }
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPass").value;
+  if (!email || !password) { alert("Bitte gib E-Mail und Passwort ein."); return; }
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) { alert("Anmeldung fehlgeschlagen: " + error.message); return; }
+  currentUser = data.user;
+  document.getElementById("loginPass").value = "";
+  updateAuthUI();
+}
+
+async function logoutAdmin(){
+  const client = getDB();
+  if (client) await client.auth.signOut();
+  currentUser = null;
+  cancelForm();
+  updateAuthUI();
+}
 function escapeHTML(value){
-return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"'"}[c]));
 }
 function escapeJS(value){return String(value??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'");}
 function showSection(id){
-["home","recipes","detail","editor"].forEach(s=>document.getElementById(s).classList.toggle("hidden",s!==id));
-window.scrollTo({top:0,behavior:"smooth"});
+  ["home","recipes","detail","editor"].forEach(s=>document.getElementById(s).classList.toggle("hidden",s!==id));
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function showHome(){showSection("home");renderHome();}
 function showRecipes(){showSection("recipes");activeCategory="Alle";renderRecipes();}
-function showEditor(){showSection("editor");renderEditor();}
+function showEditor(){showSection("editor");checkAuth();}
 function safeImage(url){return url&&/^https?:\/\//i.test(url)?url:"";}
+
 function cardHTML(r){
-const placeholder='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22300%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23e8ede3%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 font-size=%2228%22 fill=%22%2371836b%22%3EMIX LIEBE%3C/text%3E%3C/svg%3E';
-return `<article class="recipe-card" onclick="openRecipe('${escapeJS(r.id)}')">
-<img src="${escapeHTML(safeImage(r.image)||placeholder)}" alt="">
-<div class="recipe-card-content">
-<span class="tag">${escapeHTML(r.category||"Rezept")}</span>
-<h3>${escapeHTML(r.name)}</h3>
-<p>${escapeHTML(r.intro||"")}</p>
-<small>Gesamtzeit: ${escapeHTML(r.total||"–")}</small>
-</div></article>`;
+  const placeholder='data:image/svg+xml,%3Csvg xmlns=%22http://w3.org width=%22600%22 height=%22300%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23e8ede3%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22 font-size=%2228%22 fill=%22%2371836b%22%3EMIX LIEBE%3C/text%3E%3C/svg%3E';
+  return `<article class="recipe-card" onclick="openRecipe('${escapeJS(r.id)}')">
+  <img src="${escapeHTML(safeImage(r.image)||placeholder)}" alt="">
+  <div class="recipe-card-content">
+  <span class="tag">${escapeHTML(r.category||"Rezept")}</span>
+  <h3>${escapeHTML(r.name)}</h3>
+  <p>${escapeHTML(r.intro||"")}</p>
+  <small>Gesamtzeit: ${escapeHTML(r.total||"–")}</small>
+  </div></article>`;
 }
+
 function renderHome(){
-document.getElementById("homeGrid").innerHTML=recipes.length?recipes.slice(0,4).map(cardHTML).join(""):'<p class="empty">Noch keine Rezepte vorhanden.</p>';
+  document.getElementById("homeGrid").innerHTML=recipes.length?recipes.slice(0,4).map(cardHTML).join(""):'<p class="empty">Noch keine Rezepte vorhanden.</p>';
 }
+
 function renderCategories(){
-const cats=["Alle",...new Set(recipes.map(r=>r.category).filter(Boolean))];
-document.getElementById("categories").innerHTML=cats.map(c=>`<button class="${activeCategory===c?"active":"secondary"}" onclick="setCategory('${escapeJS(c)}')">${escapeHTML(c)}</button>`).join("");
+  const cats=["Alle",...new Set(recipes.map(r=>r.category).filter(Boolean))];
+  document.getElementById("categories").innerHTML=cats.map(c=>`<button class="${activeCategory===c?"active":"secondary"}" onclick="setCategory('${escapeJS(c)}')">${escapeHTML(c)}</button>`).join("");
 }
+
 function setCategory(c){activeCategory=c;renderRecipes();}
+
 function renderRecipes(){
-renderCategories();
-const q=(document.getElementById("search")?.value||"").toLowerCase();
-const filtered=recipes.filter(r=>(activeCategory==="Alle"||r.category===activeCategory)&&(r.name+" "+r.intro+" "+r.category).toLowerCase().includes(q));
-document.getElementById("recipeGrid").innerHTML=filtered.length?filtered.map(cardHTML).join(""):'<p class="empty">Keine passenden Rezepte gefunden.</p>';
+  renderCategories();
+  const q=(document.getElementById("search")?.value||"").toLowerCase();
+  const filtered=recipes.filter(r=>(activeCategory==="Alle"||r.category===activeCategory)&&(r.name+" "+r.intro+" "+r.category).toLowerCase().includes(q));
+  document.getElementById("recipeGrid").innerHTML=filtered.length?filtered.map(cardHTML).join(""):'<p class="empty">Keine passenden Rezepte gefunden.</p>';
 }
+
 function openRecipe(id){
-const r=recipes.find(x=>x.id===id);
-if(!r)return;
-showSection("detail");
-const ingredients=(r.ingredients||[]).map(x=>`<li>${escapeHTML(x)}</li>`).join("");
-const image=safeImage(r.image);
-document.getElementById("detailContent").innerHTML=`
-<article class="recipe-detail">
-${image?`<img src="${escapeHTML(image)}" alt="${escapeHTML(r.name)}">`:""}
-<span class="tag">${escapeHTML(r.category||"Rezept")}</span>
-<h2>${escapeHTML(r.name)}</h2>
-<p class="intro">${escapeHTML(r.intro||"")}</p>
-<div class="info-grid">
-<div class="info"><small>Für</small><strong>${r.servings} Portionen</strong></div>
-<div class="info"><small>Vorbereitung</small><strong>${escapeHTML(r.prep||"–")}</strong></div>
-${r.bake&&r.bake.trim()?`<div class="info"><small>Backzeit</small><strong>${escapeHTML(r.bake)}</strong></div>`:""}
-<div class="info"><small>Gesamtzeit</small><strong>${escapeHTML(r.total||"–")}</strong></div>
-<div class="info"><small>Herkunft</small><strong>${escapeHTML(r.origin||"–")}</strong></div>
-<div class="info"><small>Schwierigkeit</small><strong>${escapeHTML(r.difficulty||"–")}</strong></div>
-</div>
-<h3>Zutaten</h3>
-<label>Portionen anpassen</label>
-<input type="number" id="portionInput" min="1" max="100" value="${r.servings}" onchange="scaleIngredients('${escapeJS(r.id)}')">
-<ul class="ingredient-list" id="ingredientList">${ingredients}</ul>
-<h3>Zubereitung</h3>
-<div class="method-switch">
-<button id="tmButton" onclick="setMethod('tm','${escapeJS(r.id)}')">THERMOMIX® TM7</button>
-<button id="potButton" class="secondary" onclick="setMethod('pot','${escapeJS(r.id)}')">KLASSISCHER TOPF</button>
-</div>
-<div class="method-box" id="methodText"></div>
-<h3>Tipps</h3>
-<p>${escapeHTML(r.tips||"")}</p>
-<button class="secondary" onclick="showRecipes()">← Zurück zu allen Rezepten</button>
-</article>`;
-setMethod("tm",r.id);
+  const r=recipes.find(x=>x.id===id);
+  if(!r)return;
+  showSection("detail");
+  const ingredients=(r.ingredients||[]).map(x=>`<li>${escapeHTML(x)}</li>`).join("");
+  const image=safeImage(r.image);
+  document.getElementById("detailContent").innerHTML=`
+  <article class="recipe-detail">
+  ${image?`<img src="${escapeHTML(image)}" alt="${escapeHTML(r.name)}">`:""}
+  <span class="tag">${escapeHTML(r.category||"Rezept")}</span>
+  <h2>${escapeHTML(r.name)}</h2>
+  <p class="intro">${escapeHTML(r.intro||"")}</p>
+  <div class="info-grid">
+  <div class="info"><small>Für</small><strong>${r.servings} Portionen</strong></div>
+  <div class="info"><small>Vorbereitung</small><strong>${escapeHTML(r.prep||"–")}</strong></div>
+  ${r.bake&&r.bake.trim()?`<div class="info"><small>Backzeit</small><strong>${escapeHTML(r.bake)}</strong></div>`:""}
+  <div class="info"><small>Gesamtzeit</small><strong>${escapeHTML(r.total||"–")}</strong></div>
+  <div class="info"><small>Herkunft</small><strong>${escapeHTML(r.origin||"–")}</strong></div>
+  <div class="info"><small>Schwierigkeit</small><strong>${escapeHTML(r.difficulty||"–")}</strong></div>
+  </div>
+  <h3>Zutaten</h3>
+  <label>Portionen anpassen</label>
+  <input type="number" id="portionInput" min="1" max="100" value="${r.servings}" onchange="scaleIngredients('${escapeJS(r.id)}')">
+  <ul class="ingredient-list" id="ingredientList">${ingredients}</ul>
+  <h3>Zubereitung</h3>
+  <div class="method-switch">
+  <button id="tmButton" onclick="setMethod('tm','${escapeJS(r.id)}')">THERMOMIX® TM7</button>
+  <button id="potButton" class="secondary" onclick="setMethod('pot','${escapeJS(r.id)}')">KLASSISCHER TOPF</button>
+  </div>
+  <div class="method-box" id="methodText"></div>
+  <h3>Tipps</h3>
+  <p>${escapeHTML(r.tips||"")}</p>
+  <button class="secondary" onclick="showRecipes()">← Zurück zu allen Rezepten</button>
+  </article>`;
+  setMethod("tm",r.id);
 }
+
 function scaleIngredient(text,factor){
-return text.replace(/^(\s*)(\d+(?:[.,]\d+)?)(?=\s)/,(match,space,num)=>{
-return space+Number((Number(num.replace(",","."))*factor).toFixed(2)).toString().replace(".",",");
-});
+  return text.replace(/^(\s*)(\d+(?:[.,]\d+)?)(?=\s)/,(match,space,num)=>{
+    return space+Number((Number(num.replace(",","."))*factor).toFixed(2)).toString().replace(".",",");
+  });
 }
+
 function scaleIngredients(id){
-const r=recipes.find(x=>x.id===id);
-if(!r)return;
-const target=Math.max(1,Math.min(100,Number(document.getElementById("portionInput").value)||r.servings));
-document.getElementById("ingredientList").innerHTML=(r.ingredients||[]).map(x=>`<li>${escapeHTML(scaleIngredient(x,target/r.servings))}</li>`).join("");
+  const r=recipes.find(x=>x.id===id);
+  if(!r)return;
+  const target=Math.max(1,Math.min(100,Number(document.getElementById("portionInput").value)||r.servings));
+  document.getElementById("ingredientList").innerHTML=(r.ingredients||[]).map(x=>`<li>${escapeHTML(scaleIngredient(x,target/r.servings))}</li>`).join("");
 }
+
 function setMethod(method,id){
-const r=recipes.find(x=>x.id===id);
-if(!r)return;
-document.getElementById("methodText").textContent=method==="tm"?r.tm:r.pot;
-document.getElementById("tmButton").className=method==="tm"?"active":"secondary";
-document.getElementById("potButton").className=method==="pot"?"active":"secondary";
+  const r=recipes.find(x=>x.id===id);
+  if(!r)return;
+  document.getElementById("methodText").textContent=method==="tm"?r.tm:r.pot;
+  document.getElementById("tmButton").className=method==="tm"?"active":"secondary";
+  document.getElementById("potButton").className=method==="pot"?"active":"secondary";
 }
+
 function renderEditor(){
-document.getElementById("editorList").innerHTML=recipes.map(r=>`
-<div class="panel"><strong>${escapeHTML(r.name)}</strong><p>${escapeHTML(r.category||"")}</p>
-<div class="form-actions">
-<button onclick="editRecipe('${escapeJS(r.id)}')">Bearbeiten</button>
-<button class="danger" onclick="deleteRecipe('${escapeJS(r.id)}')">Löschen</button>
-</div></div>`).join("");
+  document.getElementById("editorList").innerHTML=recipes.map(r=>`
+  <div class="panel"><strong>${escapeHTML(r.name)}</strong><p>${escapeHTML(r.category||"")}</p>
+  <div class="form-actions">
+  <button onclick="editRecipe('${escapeJS(r.id)}')">Bearbeiten</button>
+  <button class="danger" onclick="deleteRecipe('${escapeJS(r.id)}')">Löschen</button>
+  </div></div>`).join("");
 }
+
 function clearForm(){
-["fName","fIntro","fImage","fPrep","fBake","fTotal","fOrigin","fCategory","fIngredients","fTM","fPot","fTips"].forEach(id=>document.getElementById(id).value="");
-document.getElementById("fServings").value=4;
-document.getElementById("fDifficulty").value="Einfach";
+  ["fName","fIntro","fImage","fPrep","fBake","fTotal","fOrigin","fCategory","fIngredients","fTM","fPot","fTips"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("fServings").value=4;
+  document.getElementById("fDifficulty").value="Einfach";
 }
+
 function newRecipe(){
-document.getElementById("formTitle").textContent="Neues Rezept hinzufügen";
-document.getElementById("recipeForm").classList.remove("hidden");
-clearForm();
-document.getElementById("editId").value="";
-document.getElementById("recipeForm").scrollIntoView({behavior:"smooth"});
+  document.getElementById("formTitle").textContent="Neues Rezept hinzufügen";
+  document.getElementById("recipeForm").classList.remove("hidden");
+  clearForm();
+  document.getElementById("editId").value="";
+  document.getElementById("recipeForm").scrollIntoView({behavior:"smooth"});
 }
+
 function editRecipe(id){
-const r=recipes.find(x=>x.id===id);
-if(!r)return;
-document.getElementById("formTitle").textContent="Rezept bearbeiten";
-document.getElementById("recipeForm").classList.remove("hidden");
-document.getElementById("editId").value=r.id;
-document.getElementById("fName").value=r.name||"";
-document.getElementById("fIntro").value=r.intro||"";
-document.getElementById("fImage").value=r.image||"";
-document.getElementById("fServings").value=r.servings||4;
-document.getElementById("fPrep").value=r.prep||"";
-document.getElementById("fBake").value=r.bake||"";
-document.getElementById("fTotal").value=r.total||"";
-document.getElementById("fOrigin").value=r.origin||"";
-document.getElementById("fDifficulty").value=r.difficulty||"Einfach";
-document.getElementById("fCategory").value=r.category||"";
-document.getElementById("fIngredients").value=(r.ingredients||[]).join("\n");
-document.getElementById("fTM").value=r.tm||"";
-document.getElementById("fPot").value=r.pot||"";
-document.getElementById("fTips").value=r.tips||"";
-document.getElementById("recipeForm").scrollIntoView({behavior:"smooth"});
+  const r=recipes.find(x=>x.id===id);
+  if(!r)return;
+  document.getElementById("formTitle").textContent="Rezept bearbeiten";
+  document.getElementById("recipeForm").classList.remove("hidden");
+  document.getElementById("editId").value=r.id;
+  document.getElementById("fName").value=r.name||"";
+  document.getElementById("fIntro").value=r.intro||"";
+  document.getElementById("fImage").value=r.image||"";
+  document.getElementById("fServings").value=r.servings||4;
+  document.getElementById("fPrep").value=r.prep||"";
+  document.getElementById("fBake").value=r.bake||"";
+  document.getElementById("fTotal").value=r.total||"";
+  document.getElementById("fOrigin").value=r.origin||"";
+  document.getElementById("fDifficulty").value=r.difficulty||"Einfach";
+  document.getElementById("fCategory").value=r.category||"";
+  document.getElementById("fIngredients").value=(r.ingredients||[]).join("\n");
+  document.getElementById("fTM").value=r.tm||"";
+  document.getElementById("fPot").value=r.pot||"";
+  document.getElementById("fTips").value=r.tips||"";
+  document.getElementById("recipeForm").scrollIntoView({behavior:"smooth"});
 }
-function saveRecipe(){
-const name=document.getElementById("fName").value.trim();
-if(!name){alert("Bitte gib einen Rezeptnamen ein.");return;}
-const id=document.getElementById("editId").value||"rezept-"+Date.now();
-const recipe={
-id,name,
-intro:document.getElementById("fIntro").value.trim(),
-image:document.getElementById("fImage").value.trim(),
-servings:Math.max(1,Number(document.getElementById("fServings").value)||4),
-prep:document.getElementById("fPrep").value.trim(),
-bake:document.getElementById("fBake").value.trim(),
-total:document.getElementById("fTotal").value.trim(),
-origin:document.getElementById("fOrigin").value.trim(),
-difficulty:document.getElementById("fDifficulty").value,
-category:document.getElementById("fCategory").value.trim()||"Weitere Rezepte",
-ingredients:document.getElementById("fIngredients").value.split("\n").map(x=>x.trim()).filter(Boolean),
-tm:document.getElementById("fTM").value.trim(),
-pot:document.getElementById("fPot").value.trim(),
-tips:document.getElementById("fTips").value.trim()
-};
-const index=recipes.findIndex(r=>r.id===id);
-if(index>=0)recipes[index]=recipe;else recipes.push(recipe);
-persist();
-document.getElementById("recipeForm").classList.add("hidden");
-renderEditor();renderHome();
-alert("Dein Rezept wurde gespeichert.");
+
+async function saveRecipe(){
+  const client = getDB();
+  if (!client || !currentUser) { alert("Bitte melde dich zuerst an."); return; }
+  const name=document.getElementById("fName").value.trim();
+  if(!name){alert("Bitte gib einen Rezeptnamen ein.");return;}
+
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Wird gespeichert ...";
+
+  const id=document.getElementById("editId").value;
+  const recipe={
+    name,
+    intro:document.getElementById("fIntro").value.trim(),
+    image:document.getElementById("fImage").value.trim(),
+    servings:Math.max(1,Number(document.getElementById("fServings").value)||4),
+    prep:document.getElementById("fPrep").value.trim(),
+    bake:document.getElementById("fBake").value.trim(),
+    total:document.getElementById("fTotal").value.trim(),
+    origin:document.getElementById("fOrigin").value.trim(),
+    difficulty:document.getElementById("fDifficulty").value,
+    category:document.getElementById("fCategory").value.trim()||"Weitere Rezepte",
+    ingredients:document.getElementById("fIngredients").value.split("\n").map(x=>x.trim()).filter(Boolean),
+    tm:document.getElementById("fTM").value.trim(),
+    pot:document.getElementById("fPot").value.trim(),
+    tips:document.getElementById("fTips").value.trim()
+  };
+
+  const payload = mapToDB(recipe);
+  const isExistingUUID = id && /^[0-9a-f-]{36}$/i.test(id);
+
+  try {
+    let res;
+    if (isExistingUUID) {
+      res = await client.from("recipes").update(payload).eq("id", id);
+    } else {
+      res = await client.from("recipes").insert([payload]);
+    }
+    if (res.error) throw res.error;
+
+    document.getElementById("recipeForm").classList.add("hidden");
+    await fetchRecipes();
+    alert("Dein Rezept wurde online gespeichert!");
+  } catch (err) {
+    alert("Fehler beim Speichern: " + err.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Rezept speichern";
+  }
 }
-function deleteRecipe(id){
-const r=recipes.find(x=>x.id===id);
-if(!r||!confirm("Möchtest du das Rezept «"+r.name+"» wirklich löschen?"))return;
-recipes=recipes.filter(x=>x.id!==id);
-persist();renderEditor();renderHome();
+
+async function deleteRecipe(id){
+  const client = getDB();
+  if (!client || !currentUser) { alert("Bitte melde dich zuerst an."); return; }
+  const r=recipes.find(x=>x.id===id);
+  if(!r||!confirm("Möchtest du das Rezept «"+r.name+"» wirklich löschen?"))return;
+
+  const isExistingUUID = id && /^[0-9a-f-]{36}$/i.test(id);
+  if (!isExistingUUID) {
+    recipes=recipes.filter(x=>x.id!==id);
+    renderEditor();renderHome();
+    return;
+  }
+
+  try {
+    const { error } = await client.from("recipes").delete().eq("id", id);
+    if (error) throw error;
+    await fetchRecipes();
+  } catch (err) {
+    alert("Fehler beim Löschen: " + err.message);
+  }
 }
+
 function cancelForm(){document.getElementById("recipeForm").classList.add("hidden");}
-renderHome();
+
+setTimeout(function(){
+  checkAuth();
+  fetchRecipes();
+}, 500);
 </script>
 </body>
 </html>
