@@ -191,3 +191,154 @@ footer {
   MIX LIEBE – SCHNELL GEMIXT EINFACH GENIESSEN
 
 </footer
+function rezeptAnzeigen(i) {
+
+  const r = rezepte[i];
+
+  document.getElementById("inhalt").innerHTML = `
+
+    <h2>${r.name}</h2>
+
+    <div class="details">
+
+      <p><strong>Kategorie:</strong> ${r.kategorie}</p>
+
+      <p><strong>Zeit:</strong> ${r.zeit}</p>
+
+      <h3>Zubereitung auswählen</h3>
+
+      <select id="art">
+
+        <option value="thermomix">THERMOMIX® TM7</option>
+
+        <option value="kochtopf">Klassischer Kochtopf</option>
+
+      </select>
+
+      <h3>Zutaten</h3>
+
+      <ul>
+
+        ${r.zutaten.map(z => `<li>${z}</li>`).join("")}
+
+      </ul>
+
+      <h3>Zubereitung</h3>
+
+      <p id="anleitung">${r.thermomix}</p>
+
+      <h3>Tipps</h3>
+
+      <p>${r.tipps}</p>
+
+      <button onclick="alleRezepte()">Zurück zu den Rezepten</button>
+
+    </div>
+
+  `;
+
+  document.getElementById("art").addEventListener("change", e => {
+
+    document.getElementById("anleitung").textContent =
+
+      e.target.value === "thermomix"
+
+        ? r.thermomix
+
+        : r.kochtopf;
+
+  });
+
+}
+
+function verwaltung() {
+
+  document.getElementById("inhalt").innerHTML = `
+
+    <h2>Neues Rezept hinzufügen</h2>
+
+    <div class="details">
+
+      <label>Rezeptname</label>
+
+      <input id="name" placeholder="Rezeptname">
+
+      <label>Kategorie</label>
+
+      <input id="kategorie" placeholder="Zum Beispiel Dessert">
+
+      <label>Zeit</label>
+
+      <input id="zeit" placeholder="Zum Beispiel 30 Minuten">
+
+      <label>Zutaten – jede Zutat in eine neue Zeile</label>
+
+      <textarea id="zutaten" rows="5"></textarea>
+
+      <label>Thermomix TM7</label>
+
+      <textarea id="thermomix" rows="5"></textarea>
+
+      <label>Klassischer Kochtopf</label>
+
+      <textarea id="kochtopf" rows="5"></textarea>
+
+      <label>Tipps</label>
+
+      <textarea id="tipps" rows="3"></textarea>
+
+      <button onclick="rezeptSpeichern()">Rezept speichern</button>
+
+    </div>
+
+  `;
+
+}
+
+function rezeptSpeichern() {
+
+  const name = document.getElementById("name").value.trim();
+
+  if (!name) {
+
+    alert("Bitte einen Rezeptnamen eingeben.");
+
+    return;
+
+  }
+
+  rezepte.push({
+
+    name: name,
+
+    kategorie: document.getElementById("kategorie").value,
+
+    zeit: document.getElementById("zeit").value,
+
+    zutaten: document.getElementById("zutaten").value
+
+      .split("\n").filter(z => z.trim()),
+
+    thermomix: document.getElementById("thermomix").value,
+
+    kochtopf: document.getElementById("kochtopf").value,
+
+    tipps: document.getElementById("tipps").value
+
+  });
+
+  speichern();
+
+  alert("Dein Rezept wurde gespeichert!");
+
+  alleRezepte();
+
+}
+
+startseite();
+
+</script>
+
+</body>
+
+</html
