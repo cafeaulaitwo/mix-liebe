@@ -1,344 +1,349 @@
+
 <!DOCTYPE html>
-
 <html lang="de">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>MIX LIEBE REZEPT</title>
 
 <style>
-
 :root {
-
   --creme: #f7f3eb;
-
   --salbei: #a8b5a0;
-
   --dunkel: #354438;
-
   --weiss: #ffffff;
-
 }
 
-* {
-
-  box-sizing: border-box;
-
-}
+* { box-sizing: border-box; }
 
 body {
-
   margin: 0;
-
   font-family: Georgia, serif;
-
   background: var(--creme);
-
   color: var(--dunkel);
-
 }
 
 header {
-
   text-align: center;
-
   padding: 35px 15px;
-
   background: var(--salbei);
-
 }
 
 header h1 {
-
   margin: 0;
-
   font-size: 34px;
-
   letter-spacing: 3px;
-
 }
 
-header p {
-
-  letter-spacing: 2px;
-
-}
+header p { letter-spacing: 2px; }
 
 nav {
-
   display: flex;
-
   justify-content: center;
-
   flex-wrap: wrap;
-
   gap: 10px;
-
   padding: 15px;
-
 }
 
 button {
-
   border: none;
-
   padding: 12px 18px;
-
   background: var(--dunkel);
-
   color: white;
-
   border-radius: 8px;
-
   cursor: pointer;
-
+  font: inherit;
 }
+
+button:hover { opacity: 0.85; }
 
 main {
-
   max-width: 1000px;
-
   margin: auto;
-
   padding: 20px;
-
 }
 
-h2 {
-
-  text-align: center;
-
-}
+h2 { text-align: center; }
 
 .rezepte {
-
   display: grid;
-
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-
   gap: 20px;
-
 }
 
 .rezept, .details {
-
   background: white;
-
   padding: 20px;
-
   border-radius: 12px;
-
   box-shadow: 0 3px 12px #00000012;
-
 }
 
+.rezept button { margin-top: 10px; }
+
 input, textarea, select {
-
   width: 100%;
-
   padding: 12px;
-
   margin: 7px 0 15px;
-
   border: 1px solid #ccc;
-
   border-radius: 7px;
-
   font: inherit;
-
 }
 
 footer {
-
   text-align: center;
-
   padding: 25px;
-
 }
 
-</style>
+label { font-weight: bold; }
 
+</style>
 </head>
 
 <body>
 
 <header>
-
   <h1>MIX LIEBE</h1>
-
   <p>MIT LIEBE KOCHEN & BACKEN</p>
-
 </header>
 
 <nav>
-
   <button onclick="startseite()">Startseite</button>
-
   <button onclick="alleRezepte()">Alle Rezepte</button>
-
   <button onclick="verwaltung()">Rezepte bearbeiten</button>
-
 </nav>
 
 <main id="inhalt"></main>
 
 <footer>
-
   MIX LIEBE – SCHNELL GEMIXT EINFACH GENIESSEN
+</footer>
 
-</footer
+<script>
+
+const starterRezepte = [
+  {
+    id: "kuerbis",
+    name: "Cremige Kürbissuppe mit Ingwer",
+    kategorie: "Suppen",
+    zeit: "30 Minuten",
+    zutaten: [
+      "800 g Kürbis",
+      "1 Zwiebel",
+      "1 Stück Ingwer",
+      "700 g Gemüsebouillon",
+      "100 g Rahm",
+      "Salz und Pfeffer"
+    ],
+    thermomix: "Zwiebel und Ingwer zerkleinern. Kürbis und Bouillon dazugeben. 20 Minuten bei 100 °C kochen. Anschliessend pürieren und Rahm dazugeben.",
+    kochtopf: "Zwiebel und Ingwer schneiden und anbraten. Kürbis und Bouillon dazugeben. Etwa 20 Minuten weich kochen. Pürieren und Rahm einrühren.",
+    tipps: "Mit Kürbiskernen und etwas Rahm servieren."
+  },
+  {
+    id: "mousse",
+    name: "Schokoladenmousse",
+    kategorie: "Dessert",
+    zeit: "20 Minuten plus Kühlzeit",
+    zutaten: [
+      "200 g Schokolade",
+      "300 g Rahm",
+      "3 Eier",
+      "30 g Zucker"
+    ],
+    thermomix: "Schokolade zerkleinern und schmelzen. Etwas abkühlen lassen. Eier und Zucker einrühren. Rahm separat steif schlagen und vorsichtig unterheben. Mindestens 4 Stunden kühl stellen.",
+    kochtopf: "Schokolade vorsichtig im Wasserbad schmelzen. Etwas abkühlen lassen. Eier und Zucker einrühren. Rahm separat steif schlagen und vorsichtig unterheben. Mindestens 4 Stunden kühl stellen.",
+    tipps: "Mit Schokoladenraspeln servieren."
+  }
+];
+
+let rezepte = [];
+
+function laden() {
+  try {
+    const gespeichert = localStorage.getItem("mixLiebeRezepte");
+    rezepte = gespeichert ? JSON.parse(gespeichert) : starterRezepte;
+    if (!Array.isArray(rezepte)) rezepte = starterRezepte;
+  } catch (e) {
+    rezepte = starterRezepte;
+  }
+}
+
+function speichern() {
+  try {
+    localStorage.setItem("mixLiebeRezepte", JSON.stringify(rezepte));
+  } catch (e) {
+    alert("Speichern nicht möglich. Bitte prüfe den Speicherplatz.");
+  }
+}
+
+function startseite() {
+  document.getElementById("inhalt").innerHTML = `
+    <h2>Willkommen bei MIX LIEBE</h2>
+    <p style="text-align:center">
+      Entdecke feine Rezepte zum Kochen und Backen.
+    </p>
+    <h2>Unsere Rezepte</h2>
+    <div class="rezepte" id="startGrid"></div>
+  `;
+  kartenAnzeigen("startGrid");
+}
+
+function alleRezepte() {
+  document.getElementById("inhalt").innerHTML = `
+    <h2>Alle Rezepte</h2>
+    <div class="rezepte" id="alleGrid"></div>
+  `;
+  kartenAnzeigen("alleGrid");
+}
+
+function kartenAnzeigen(id) {
+  const feld = document.getElementById(id);
+
+  if (rezepte.length === 0) {
+    feld.innerHTML = "<p>Noch keine Rezepte vorhanden.</p>";
+    return;
+  }
+
+  feld.innerHTML = rezepte.map((r, i) => `
+    <div class="rezept">
+      <h3>${sicher(r.name)}</h3>
+      <p>${sicher(r.kategorie || "")}</p>
+      <p>${sicher(r.zeit || "")}</p>
+      <button onclick="rezeptAnzeigen(${i})">Rezept öffnen</button>
+    </div>
+  `).join("");
+}
+
 function rezeptAnzeigen(i) {
-
   const r = rezepte[i];
+  if (!r) return;
 
   document.getElementById("inhalt").innerHTML = `
-
-    <h2>${r.name}</h2>
-
+    <h2>${sicher(r.name)}</h2>
     <div class="details">
-
-      <p><strong>Kategorie:</strong> ${r.kategorie}</p>
-
-      <p><strong>Zeit:</strong> ${r.zeit}</p>
+      <p><strong>Kategorie:</strong> ${sicher(r.kategorie || "")}</p>
+      <p><strong>Zeit:</strong> ${sicher(r.zeit || "")}</p>
 
       <h3>Zubereitung auswählen</h3>
-
       <select id="art">
-
         <option value="thermomix">THERMOMIX® TM7</option>
-
         <option value="kochtopf">Klassischer Kochtopf</option>
-
       </select>
 
       <h3>Zutaten</h3>
-
       <ul>
-
-        ${r.zutaten.map(z => `<li>${z}</li>`).join("")}
-
+        ${(r.zutaten || []).map(z => `<li>${sicher(z)}</li>`).join("")}
       </ul>
 
       <h3>Zubereitung</h3>
-
-      <p id="anleitung">${r.thermomix}</p>
+      <p id="anleitung">${sicher(r.thermomix || "")}</p>
 
       <h3>Tipps</h3>
-
-      <p>${r.tipps}</p>
+      <p>${sicher(r.tipps || "")}</p>
 
       <button onclick="alleRezepte()">Zurück zu den Rezepten</button>
-
     </div>
-
   `;
 
   document.getElementById("art").addEventListener("change", e => {
-
     document.getElementById("anleitung").textContent =
-
-      e.target.value === "thermomix"
-
-        ? r.thermomix
-
-        : r.kochtopf;
-
+      e.target.value === "thermomix" ? r.thermomix : r.kochtopf;
   });
-
 }
 
 function verwaltung() {
-
   document.getElementById("inhalt").innerHTML = `
-
     <h2>Neues Rezept hinzufügen</h2>
-
     <div class="details">
 
       <label>Rezeptname</label>
-
       <input id="name" placeholder="Rezeptname">
 
       <label>Kategorie</label>
-
       <input id="kategorie" placeholder="Zum Beispiel Dessert">
 
       <label>Zeit</label>
-
       <input id="zeit" placeholder="Zum Beispiel 30 Minuten">
 
       <label>Zutaten – jede Zutat in eine neue Zeile</label>
-
       <textarea id="zutaten" rows="5"></textarea>
 
       <label>Thermomix TM7</label>
-
       <textarea id="thermomix" rows="5"></textarea>
 
       <label>Klassischer Kochtopf</label>
-
       <textarea id="kochtopf" rows="5"></textarea>
 
       <label>Tipps</label>
-
       <textarea id="tipps" rows="3"></textarea>
 
       <button onclick="rezeptSpeichern()">Rezept speichern</button>
-
     </div>
 
+    <h2>Vorhandene Rezepte</h2>
+    <div id="verwaltungListe"></div>
   `;
 
+  verwaltungListe();
 }
 
 function rezeptSpeichern() {
-
   const name = document.getElementById("name").value.trim();
 
   if (!name) {
-
     alert("Bitte einen Rezeptnamen eingeben.");
-
     return;
-
   }
 
   rezepte.push({
-
+    id: "rezept-" + Date.now(),
     name: name,
-
     kategorie: document.getElementById("kategorie").value,
-
     zeit: document.getElementById("zeit").value,
-
     zutaten: document.getElementById("zutaten").value
-
       .split("\n").filter(z => z.trim()),
-
     thermomix: document.getElementById("thermomix").value,
-
     kochtopf: document.getElementById("kochtopf").value,
-
     tipps: document.getElementById("tipps").value
-
   });
 
   speichern();
-
   alert("Dein Rezept wurde gespeichert!");
-
-  alleRezepte();
-
+  verwaltung();
 }
 
+function verwaltungListe() {
+  const feld = document.getElementById("verwaltungListe");
+  if (!feld) return;
+
+  feld.innerHTML = rezepte.map((r, i) => `
+    <div class="rezept">
+      <strong>${sicher(r.name)}</strong>
+      <button onclick="rezeptLoeschen(${i})">Löschen</button>
+    </div>
+  `).join("");
+}
+
+function rezeptLoeschen(i) {
+  if (!confirm("Möchtest du dieses Rezept wirklich löschen?")) return;
+  rezepte.splice(i, 1);
+  speichern();
+  verwaltung();
+}
+
+function sicher(text) {
+  return String(text ?? "").replace(/[&<>"']/g, zeichen => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[zeichen]);
+}
+
+laden();
 startseite();
 
 </script>
 
 </body>
-
-</html
+</html>
