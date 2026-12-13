@@ -1,2 +1,2 @@
-# mix-liebe-rezept
+# mix-liebe
 Meine persönliche Rezept-Website
