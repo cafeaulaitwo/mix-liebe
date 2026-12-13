@@ -1,439 +1,834 @@
-:root {
-  --bg: #f8f6f0;
-  --white: #ffffff;
-  --green: #3b523b;
-  --green-hover: #2c3e2c;
-  --green-soft: #eef2eb;
-  --red: #b53838;
-  --text: #2c302b;
-  --muted: #6f756c;
-  --border: #e6e2d8;
-  --shadow: 0 6px 24px rgba(44, 48, 43, 0.06);
-  --radius: 16px;
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f8f6f0">
+<title>Mix Liebe Rezept – Kochen. Geniessen. Teilen.</title>
+<link rel="stylesheet" href="style.css">
+<script>
+(function(){
+  var l=document.createElement("link");
+  l.rel="stylesheet";
+  l.href="https://"+"https://googleapis.com";
+  document.head.appendChild(l);
+
+  var s=document.createElement("script");
+  s.src="https://"+"cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" onclick="showPage('home')">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M32 56C32 56 8 40 8 22C8 14 14.5 8 22 8C26.5 8 30.2 10.3 32 13.5C33.8 10.3 37.5 8 42 8C49.5 8 56 14 56 22C56 40 32 56 32 56Z" stroke="#b53838" stroke-width="3.2" fill="#fff8f8"/>
+        <ellipse cx="26" cy="24" rx="5.5" ry="7.5" transform="rotate(-28 26 24)" fill="#b53838"/>
+        <line x1="29" y1="29" x2="41" y2="45" stroke="#b53838" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="24" y1="45" x2="39" y2="25" stroke="#b53838" stroke-width="3" stroke-linecap="round"/>
+        <path d="M38 20L42 24M36 22L40 26M40 18L44 22" stroke="#b53838" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Mix Liebe Rezept</h1>
+        <span>Kochen. Geniessen. Teilen.</span>
+      </div>
+    </a>
+
+    <nav class="nav-links" id="desktopNav">
+      <a id="nav-home" class="active" onclick="showPage('home')">Startseite</a>
+      <a id="nav-recipes" onclick="showPage('recipes')">Rezepte</a>
+      <a id="nav-categories" onclick="showPage('categories')">Kategorien</a>
+      <a id="nav-about" onclick="showPage('about')">Über mich</a>
+      <a id="nav-contact" onclick="showPage('contact')">Kontakt</a>
+      <a id="nav-editor" onclick="showPage('editor')">Admin</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="icon-btn" onclick="openSearch()" title="Rezept suchen" aria-label="Suche">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <button class="fav-pill" onclick="showPage('favorites')">
+        <span style="color:var(--red);">♥</span> Favoriten <span class="fav-count" id="favCountTop">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="page-home">
+    <div class="hero-banner">
+      <div class="hero-content">
+        <h2 class="hero-script">Willkommen bei Mix Liebe Rezept</h2>
+        <p>Entdecke köstliche Rezepte für jeden Tag – mit Liebe gemixt, einfach gekocht und gerne geteilt.</p>
+        <button class="btn" onclick="showPage('recipes')">Jetzt Rezepte entdecken →</button>
+      </div>
+      <div class="hero-note">Kochen mit Herz<br>&amp; Leidenschaft ♥</div>
+    </div>
+
+    <div class="section-head">
+      <h2>Beliebte Kategorien</h2>
+      <a class="link-more" onclick="showPage('categories')">Alle Kategorien →</a>
+    </div>
+    <div class="cat-grid" id="homeCatGrid"></div>
+
+    <div class="section-head">
+      <h2>Neue Rezepte</h2>
+      <a class="link-more" onclick="showPage('recipes')">Alle Rezepte ansehen →</a>
+    </div>
+    <div class="recipe-grid" id="homeNewGrid"><p class="empty">Rezepte werden geladen ...</p></div>
+
+    <div id="featuredSection"></div>
+  </section>
+
+  <section id="page-recipes" class="hidden">
+    <div class="section-head">
+      <h2 id="recipesHeading">Alle Rezepte</h2>
+      <a class="link-more" id="resetFilterLink" onclick="resetCategoryFilter()">Filter zurücksetzen</a>
+    </div>
+    <input class="search-bar" id="searchInput" placeholder="Nach Rezept, Zutat oder Kategorie suchen ..." oninput="renderRecipes()">
+    <div class="cat-grid" id="recipesCatGrid" style="margin-bottom:24px;"></div>
+    <div class="recipe-grid" id="allRecipesGrid"></div>
+  </section>
+
+  <section id="page-categories" class="hidden">
+    <div class="section-head">
+      <h2>Alle Kategorien</h2>
+    </div>
+    <p style="color:var(--muted);margin-top:-8px;margin-bottom:22px;">Wähle eine Kategorie aus, um direkt die passenden Rezepte zu entdecken.</p>
+    <div class="cat-grid" id="fullCatGrid"></div>
+  </section>
+
+  <section id="page-favorites" class="hidden">
+    <div class="section-head">
+      <h2>Meine Favoriten ♥</h2>
+    </div>
+    <p style="color:var(--muted);margin-top:-8px;margin-bottom:22px;">Deine gemerkten Lieblingsrezepte auf einen Blick.</p>
+    <div class="recipe-grid" id="favGrid"></div>
+  </section>
+
+  <section id="page-about" class="hidden">
+    <div class="panel" style="max-width:760px;margin:0 auto;">
+      <h2 style="font-family:'Playfair Display',serif;margin-top:0;">Über Mix Liebe Rezept</h2>
+      <p>Schön, dass du hier bist! Bei <strong>Mix Liebe Rezept</strong> dreht sich alles um unkomplizierte, feine Rezepte für den Alltag und besondere Momente.</p>
+      <p>Ob schnell im <strong>Thermomix® TM7</strong> gemixt oder klassisch im Topf zubereitet – jedes Rezept wird mit viel Herz ausprobiert, verfeinert und für dich festgehalten.</p>
+      <p style="font-family:'Caveat',cursive;font-size:28px;color:var(--green);margin-bottom:0;">Viel Freude beim Nachmixen, Kochen &amp; Geniessen! ♥</p>
+    </div>
+  </section>
+
+  <section id="page-contact" class="hidden">
+    <div class="panel" style="max-width:640px;margin:0 auto;">
+      <h2 style="font-family:'Playfair Display',serif;margin-top:0;">Kontakt</h2>
+      <p style="color:var(--muted);">Hast du eine Frage zu einem Rezept oder einen Rezeptwunsch? Schreib mir gerne eine Nachricht!</p>
+      <label>Dein Name</label>
+      <input id="cName" placeholder="Vorname & Name">
+      <label>Deine E-Mail-Adresse</label>
+      <input id="cEmail" type="email" placeholder="name@beispiel.ch">
+      <label>Deine Nachricht</label>
+      <textarea id="cMsg" placeholder="Deine Frage oder dein Rezeptwunsch ..."></textarea>
+      <button class="btn" onclick="sendContactMsg()">Nachricht senden</button>
+    </div>
+  </section>
+
+  <section id="page-detail" class="hidden">
+    <button class="btn btn-secondary" onclick="showPage('recipes')" style="margin-bottom:16px;">← Zurück zu den Rezepten</button>
+    <div id="detailContent"></div>
+  </section>
+
+  <section id="page-editor" class="hidden">
+    <div class="section-head">
+      <h2>Rezepte verwalten (Admin)</h2>
+    </div>
+
+    <div id="loginBox" class="panel" style="max-width:440px;margin:0 auto;">
+      <h3 style="margin-top:0;">Admin-Anmeldung</h3>
+      <p style="color:var(--muted);font-size:14px;">Melde dich mit deinem Supabase-Zugang an, um Rezepte und Fotos hochzuladen.</p>
+      <label>E-Mail-Adresse</label>
+      <input type="email" id="loginEmail" placeholder="deine@email.ch">
+      <label>Passwort</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')loginAdmin()">
+      <button class="btn" onclick="loginAdmin()">Anmelden</button>
+    </div>
+
+    <div id="adminArea" class="hidden">
+      <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <strong id="adminUserEmail" style="color:var(--green);">Angemeldet</strong>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:13px;">Neue Rezepte und hochgeladene Fotos sind sofort für alle Besucher live.</p>
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="newRecipe()">+ Neues Rezept</button>
+          <button class="btn btn-secondary" onclick="logoutAdmin()">Abmelden</button>
+        </div>
+      </div>
+
+      <div id="recipeForm" class="panel hidden">
+        <h3 id="formTitle" style="margin-top:0;">Neues Rezept</h3>
+        <input type="hidden" id="editId">
+
+        <label>Rezeptname</label>
+        <input id="fName" placeholder="z. B. Cremige Kürbissuppe mit Ingwer">
+
+        <label>Kurze Beschreibung / Einleitung</label>
+        <textarea id="fIntro" placeholder="Schreibe eine einladende Einleitung ..."></textarea>
+
+        <label>Rezeptfoto hochladen (vom iPhone oder MacBook)</label>
+        <div class="upload-box">
+          <input type="file" id="fImageFile" accept="image/*" style="margin:0;border:0;background:transparent;padding:0;" onchange="previewSelectedFile(this)">
+          <div id="uploadStatus" style="font-size:12px;color:var(--muted);margin-top:6px;">Wähle ein Bild aus deiner Fotomediathek aus (oder gib unten eine Bild-URL ein).</div>
+          <img id="fImagePreview" class="hidden" style="max-height:160px;border-radius:10px;margin-top:10px;" alt="Vorschau">
+        </div>
+
+        <label>Oder Bild-URL (wird beim Foto-Upload automatisch ausgefüllt)</label>
+        <input id="fImage" placeholder="https://...">
+
+        <div class="form-grid">
+          <div>
+            <label>Kategorie</label>
+            <select id="fCategory">
+              <option value="Salate">Salate</option>
+              <option value="Hauptgerichte">Hauptgerichte</option>
+              <option value="Suppen">Suppen</option>
+              <option value="Beilagen">Beilagen</option>
+              <option value="Backen">Backen</option>
+              <option value="Desserts">Desserts</option>
+              <option value="Getränke">Getränke</option>
+            </select>
+          </div>
+          <div>
+            <label>Portionen</label>
+            <input id="fServings" type="number" min="1" value="4">
+          </div>
+          <div>
+            <label>Vorbereitungszeit</label>
+            <input id="fPrep" placeholder="z. B. 15 Min.">
+          </div>
+          <div>
+            <label>Backzeit (optional)</label>
+            <input id="fBake" placeholder="Leer lassen, falls nicht nötig">
+          </div>
+          <div>
+            <label>Gesamtzeit</label>
+            <input id="fTotal" placeholder="z. B. 30 Min.">
+          </div>
+          <div>
+            <label>Herkunft</label>
+            <input id="fOrigin" placeholder="z. B. Schweiz">
+          </div>
+          <div>
+            <label>Schwierigkeitsgrad</label>
+            <select id="fDifficulty">
+              <option>Einfach</option>
+              <option>Mittel</option>
+              <option>Anspruchsvoll</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Zutaten (eine Zutat pro Zeile)</label>
+        <textarea id="fIngredients" placeholder="500 g Kürbis
+1 Zwiebel
+700 ml Gemüsebouillon"></textarea>
+
+        <label>Zubereitung THERMOMIX® TM7</label>
+        <textarea id="fTM" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Zubereitung KLASSISCHER TOPF</label>
+        <textarea id="fPot" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Tipps</label>
+        <textarea id="fTips" placeholder="Deine Tipps zum Rezept ..."></textarea>
+
+        <div class="form-actions">
+          <button class="btn" id="saveBtn" onclick="saveRecipe()">Rezept &amp; Foto speichern</button>
+          <button class="btn btn-secondary" onclick="cancelForm()">Abbrechen</button>
+        </div>
+      </div>
+
+      <div id="editorList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button id="bnav-home" class="active" onclick="showPage('home')"><span class="b-icon">⌂</span>Startseite</button>
+  <button id="bnav-recipes" onclick="showPage('recipes')"><span class="b-icon">📖</span>Rezepte</button>
+  <button id="bnav-categories" onclick="showPage('categories')"><span class="b-icon">⊞</span>Kategorien</button>
+  <button id="bnav-favorites" onclick="showPage('favorites')"><span class="b-icon">♡</span>Favoriten</button>
+  <button id="bnav-editor" onclick="showPage('editor')"><span class="b-icon">•••</span>Mehr / Admin</button>
+</nav>
+
+<footer>
+  <strong>Mix Liebe Rezept</strong> · Kochen. Geniessen. Teilen. ♥
+</footer>
+
+<script>
+const SUPABASE_URL = "https://" + "feovpnkxqysqrulqiess.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlb3Zwbmt4cXlzcXJ1bHFpZXNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5ODkxNTYsImV4cCI6MjA5MTU2NTE1Nn0.d196sN6y-wY47fD3C58d6b7p51xW4H52r8P5K0Xk1w0";
+let db = null;
+
+function getPlaceholderSVG() {
+  const svg = '<svg xmlns="http://w3.org" width="600" height="400"><rect width="100%" height="100%" fill="#eef2eb"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="24" fill="#3b523b">Mix Liebe Rezept</text></svg>';
+  return "data:image/svg+xml," + encodeURIComponent(svg);
 }
 
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  line-height: 1.55;
-  padding-bottom: 70px;
+const CATEGORIES = [
+  { name: "Salate", icon: "🥗" },
+  { name: "Hauptgerichte", icon: "🍲" },
+  { name: "Suppen", icon: "🥣" },
+  { name: "Beilagen", icon: "🥔" },
+  { name: "Backen", icon: "🥐" },
+  { name: "Desserts", icon: "🍰" },
+  { name: "Getränke", icon: "🍹" }
+];
+
+const defaultRecipes = [
+  {
+    id: "kuerbissuppe",
+    name: "Kürbissuppe mit Ingwer",
+    intro: "Eine wunderbar cremige Kürbissuppe mit einer feinen Ingwernote. Wärmend, aromatisch und perfekt für gemütliche Tage.",
+    image: "",
+    servings: 4,
+    prep: "15 Min.",
+    bake: "",
+    total: "35 Min.",
+    origin: "Schweiz",
+    difficulty: "Einfach",
+    category: "Suppen",
+    ingredients: ["800 g Kürbis", "1 Zwiebel", "15 g Ingwer", "700 ml Gemüsebouillon", "100 ml Rahm", "1 EL Olivenöl", "Salz und Pfeffer"],
+    tm: "1. Zwiebel und Ingwer 5 Sek. / Stufe 5 zerkleinern.\n2. Olivenöl zugeben und 3 Min. / 120 °C / Stufe 1 dünsten.\n3. Kürbisstücke und Bouillon zugeben.\n4. 20 Min. / 100 °C / Stufe 1 kochen.\n5. Rahm zugeben und 1 Min. / Stufe 5–8 pürieren. Vorsichtig heiss!",
+    pot: "1. Zwiebel und Ingwer fein schneiden.\n2. Olivenöl erhitzen und beides andünsten.\n3. Kürbis und Bouillon zugeben.\n4. Etwa 20 Minuten köcheln lassen.\n5. Rahm zugeben und fein pürieren.\n6. Mit Salz und Pfeffer abschmecken.",
+    tips: "Mit gerösteten Kürbiskernen und etwas Kürbiskernöl servieren."
+  },
+  {
+    id: "schokoladenmousse",
+    name: "Schokoladenmousse",
+    intro: "Luftig, cremig und herrlich schokoladig. Dieses Dessert lässt sich wunderbar vorbereiten.",
+    image: "",
+    servings: 4,
+    prep: "20 Min.",
+    bake: "",
+    total: "4 Std. 20 Min.",
+    origin: "Frankreich",
+    difficulty: "Mittel",
+    category: "Desserts",
+    ingredients: ["200 g dunkle Schokolade", "300 ml Rahm", "2 Eier", "30 g Zucker", "1 Prise Salz"],
+    tm: "1. Schokolade 10 Sek. / Stufe 8 zerkleinern.\n2. 3 Min. / 50 °C / Stufe 2 schmelzen.\n3. Umfüllen und abkühlen lassen.\n4. Rahm separat steif schlagen.\n5. Eier mit Zucker schaumig schlagen.\n6. Schokolade und Rahm vorsichtig unterheben.\n7. Mindestens 4 Stunden kühl stellen.",
+    pot: "1. Schokolade über einem Wasserbad schmelzen.\n2. Etwas abkühlen lassen.\n3. Rahm steif schlagen.\n4. Eier mit Zucker schaumig schlagen.\n5. Schokolade unter die Eimasse rühren.\n6. Rahm unterheben.\n7. Mindestens 4 Stunden kühl stellen.",
+    tips: "Für eine besonders feine Mousse hochwertige dunkle Schokolade verwenden."
+  }
+];
+let recipes = [];
+let favorites = JSON.parse(localStorage.getItem("mixLiebeFavs") || "[]");
+let activeCategory = "Alle";
+let currentUser = null;
+
+function getDB() {
+  if (!db && window.supabase) {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  }
+  return db;
 }
 
-.topbar {
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-.topbar-inner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 12px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  text-decoration: none;
-}
-.brand-text h1 {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(20px, 3vw, 26px);
-  color: var(--green);
-  margin: 0;
-  line-height: 1.1;
-}
-.brand-text span {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.5px;
-}
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-.nav-links a {
-  text-decoration: none;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 6px 2px;
-  border-bottom: 2px solid transparent;
-}
-.nav-links a:hover, .nav-links a.active {
-  color: var(--green);
-  border-bottom-color: var(--green);
-}
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.icon-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text);
-  padding: 8px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.icon-btn:hover { background: var(--green-soft); }
-.fav-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--white);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.fav-pill:hover { border-color: var(--green); background: var(--green-soft); }
-.fav-count {
-  background: var(--red);
-  color: white;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 999px;
+function mapFromDB(row) {
+  return {
+    id: row.id,
+    name: row.title || "",
+    intro: row.intro || "",
+    image: row.image_url || "",
+    servings: Math.max(1, Number(row.servings) || 4),
+    prep: row.prep_time || "",
+    bake: row.bake_time || "",
+    total: row.total_time || "",
+    origin: row.origin || "",
+    difficulty: row.difficulty || "Einfach",
+    category: row.category || "Hauptgerichte",
+    ingredients: Array.isArray(row.ingredients) ? row.ingredients : [],
+    tm: row.tm_steps || "",
+    pot: row.pot_steps || "",
+    tips: row.tips || ""
+  };
 }
 
-main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 50px; }
-
-.hero-banner {
-  background: linear-gradient(125deg, #eef2eb 0%, #f5efe4 55%, #e5ece0 100%);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: clamp(28px, 5vw, 54px) clamp(22px, 5vw, 48px);
-  box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 34px;
-}
-.hero-content { max-width: 520px; position: relative; z-index: 2; }
-.hero-script {
-  font-family: 'Caveat', cursive;
-  font-size: clamp(36px, 5.5vw, 54px);
-  color: var(--green);
-  line-height: 1.05;
-  margin: 0 0 12px;
-}
-.hero-content p {
-  color: var(--text);
-  font-size: 15px;
-  margin: 0 0 22px;
-}
-.hero-note {
-  font-family: 'Caveat', cursive;
-  font-size: 24px;
-  color: var(--text);
-  position: absolute;
-  right: 28px;
-  bottom: 24px;
-  transform: rotate(-4deg);
-  text-align: center;
-  line-height: 1.1;
+function mapToDB(recipe) {
+  return {
+    title: recipe.name,
+    intro: recipe.intro,
+    image_url: recipe.image,
+    servings: String(recipe.servings),
+    prep_time: recipe.prep,
+    bake_time: recipe.bake,
+    total_time: recipe.total,
+    origin: recipe.origin,
+    difficulty: recipe.difficulty,
+    category: recipe.category,
+    ingredients: recipe.ingredients,
+    tm_steps: recipe.tm,
+    pot_steps: recipe.pot,
+    tips: recipe.tips
+  };
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  border-radius: 10px;
-  padding: 12px 20px;
-  background: var(--green);
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.15s;
-}
-.btn:hover { background: var(--green-hover); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-secondary { background: var(--green-soft); color: var(--green); }
-.btn-secondary:hover { background: #dfe7d9; }
-.btn-danger { background: var(--red); color: white; }
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 28px 0 16px;
-}
-.section-head h2 {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(20px, 3vw, 25px);
-  margin: 0;
-  color: var(--text);
-}
-.link-more {
-  color: var(--green);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-.link-more:hover { text-decoration: underline; }
-
-.cat-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 12px;
-  margin-bottom: 34px;
-}
-.cat-tile {
-  background: var(--green-soft);
-  border: 2px solid transparent;
-  border-radius: 14px;
-  padding: 16px 8px;
-  text-align: center;
-  cursor: pointer;
-  transition: 0.15s;
-}
-.cat-tile:hover, .cat-tile.active {
-  background: var(--white);
-  border-color: var(--green);
-  box-shadow: var(--shadow);
-}
-.cat-icon { font-size: 26px; display: block; margin-bottom: 6px; }
-.cat-tile span { font-size: 13px; font-weight: 600; color: var(--text); }
-.recipe-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 20px;
-}
-.recipe-card {
-  background: var(--white);
-  border-radius: var(--radius);
-  overflow: hidden;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  transition: transform 0.2s;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-.recipe-card:hover { transform: translateY(-4px); }
-.card-img-wrap { position: relative; height: 185px; background: var(--green-soft); }
-.card-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
-.heart-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  border: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-  color: #888;
-}
-.heart-btn.liked { color: var(--red); }
-.card-body { padding: 15px; flex: 1; display: flex; flex-direction: column; }
-.card-body h3 {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0 0 8px;
-  color: var(--text);
-}
-.card-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 12px;
-}
-.card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
-.tag {
-  background: var(--green-soft);
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
+async function fetchRecipes() {
+  const client = getDB();
+  if (!client) {
+    recipes = JSON.parse(JSON.stringify(defaultRecipes));
+    refreshAll();
+    return;
+  }
+  try {
+    const { data, error } = await client
+      .from("recipes")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    recipes = (data && data.length > 0) ? data.map(mapFromDB) : JSON.parse(JSON.stringify(defaultRecipes));
+  } catch (err) {
+    console.warn(err);
+    recipes = JSON.parse(JSON.stringify(defaultRecipes));
+  }
+  refreshAll();
 }
 
-.featured-box {
-  background: var(--white);
-  border-radius: 18px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 24px;
-  align-items: center;
-  margin-top: 34px;
-}
-.featured-box img {
-  width: 100%;
-  height: 240px;
-  object-fit: cover;
-  border-radius: 12px;
+function refreshAll() {
+  updateFavCount();
+  renderHome();
+  renderRecipes();
+  renderFavorites();
+  renderEditor();
 }
 
-.search-bar {
-  width: 100%;
-  max-width: 520px;
-  margin: 0 auto 22px;
-  display: block;
-  padding: 13px 18px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 15px;
-  background: var(--white);
+function toggleFavorite(e, id) {
+  e.stopPropagation();
+  const idx = favorites.indexOf(id);
+  if (idx >= 0) favorites.splice(idx, 1);
+  else favorites.push(id);
+  localStorage.setItem("mixLiebeFavs", JSON.stringify(favorites));
+  refreshAll();
 }
 
-.detail-card {
-  background: var(--white);
-  border-radius: 20px;
-  padding: clamp(18px, 4vw, 38px);
-  box-shadow: var(--shadow);
-  border: 1px solid var(--border);
-}
-.detail-hero-img {
-  width: 100%;
-  max-height: 420px;
-  object-fit: cover;
-  border-radius: 14px;
-  margin-bottom: 18px;
-}
-.detail-title {
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: clamp(26px, 4.5vw, 38px);
-  margin: 8px 0 12px;
-}
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px;
-  margin: 22px 0;
-}
-.info-pill {
-  background: var(--green-soft);
-  padding: 12px;
-  border-radius: 12px;
-  text-align: center;
-}
-.info-pill small { display: block; color: var(--muted); font-size: 12px; }
-.info-pill strong { color: var(--green); font-size: 14px; }
-.ingredient-list { list-style: none; padding: 0; }
-.ingredient-list li { padding: 10px 4px; border-bottom: 1px solid var(--border); }
-.ingredient-list li::before { content: "♡"; color: var(--red); margin-right: 10px; font-weight: bold; }
-.method-switch { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
-.method-box {
-  background: var(--bg);
-  padding: 20px;
-  border-radius: 14px;
-  white-space: pre-line;
-  border: 1px solid var(--border);
+function updateFavCount() {
+  const el = document.getElementById("favCountTop");
+  if (el) el.textContent = favorites.length;
 }
 
-.panel {
-  background: var(--white);
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--border);
-  margin-bottom: 20px;
+function escapeHTML(val) {
+  return String(val ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c]));
 }
-input, textarea, select {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  margin: 6px 0 16px;
-  background: var(--white);
-  font: inherit;
+function escapeJS(val) {
+  return String(val ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
-textarea { min-height: 110px; resize: vertical; }
-label { display: block; font-weight: 600; font-size: 13px; color: var(--text); }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.upload-box {
-  background: var(--green-soft);
-  border: 2px dashed var(--green);
-  border-radius: 12px;
-  padding: 16px;
-  margin: 6px 0 16px;
-  text-align: center;
+function safeImage(url) {
+  return url && /^https?:\/\//i.test(url) ? url : "";
 }
 
-.bottom-nav {
-  display: none;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: var(--white);
-  border-top: 1px solid var(--border);
-  z-index: 60;
-  justify-content: space-around;
-  padding: 8px 4px;
+function showPage(page) {
+  ["home", "recipes", "categories", "favorites", "about", "contact", "detail", "editor"].forEach(p => {
+    const el = document.getElementById("page-" + p);
+    if (el) el.classList.toggle("hidden", p !== page);
+    const dNav = document.getElementById("nav-" + p);
+    if (dNav) dNav.classList.toggle("active", p === page);
+    const bNav = document.getElementById("bnav-" + p);
+    if (bNav) bNav.classList.toggle("active", p === page);
+  });
+  if (page === "editor") checkAuth();
+  if (page === "categories") renderFullCategories();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
-.bottom-nav button {
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  font-size: 11px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  cursor: pointer;
-  padding: 4px 8px;
-}
-.bottom-nav button.active { color: var(--green); font-weight: 700; }
-.bottom-nav span.b-icon { font-size: 18px; }
 
-footer {
-  text-align: center;
-  padding: 32px 16px;
-  color: var(--muted);
-  font-size: 13px;
-  border-top: 1px solid var(--border);
-  background: var(--white);
-  margin-top: 40px;
+function openSearch() {
+  showPage("recipes");
+  setTimeout(() => document.getElementById("searchInput")?.focus(), 100);
 }
-.empty { text-align: center; padding: 36px; color: var(--muted); }
-.hidden { display: none !important; }
 
-@media (max-width: 900px) {
-  .cat-grid { grid-template-columns: repeat(4, 1fr); }
-  .featured-box { grid-template-columns: 1fr; }
-  .hero-note { display: none; }
+function cardHTML(r) {
+  const placeholder = getPlaceholderSVG();
+  const isLiked = favorites.includes(r.id);
+  return `<article class="recipe-card" onclick="openRecipe('${escapeJS(r.id)}')">
+    <div class="card-img-wrap">
+      <img src="${escapeHTML(safeImage(r.image) || placeholder)}" alt="${escapeHTML(r.name)}">
+      <button class="heart-btn ${isLiked ? "liked" : ""}" onclick="toggleFavorite(event, '${escapeJS(r.id)}')" aria-label="Favorit">${isLiked ? "♥" : "♡"}</button>
+    </div>
+    <div class="card-body">
+      <h3>${escapeHTML(r.name)}</h3>
+      <div class="card-meta">
+        <span>🕒 ${escapeHTML(r.total || "–")}</span>
+        <span>📊 ${escapeHTML(r.difficulty || "Einfach")}</span>
+      </div>
+      <div class="card-tags">
+        <span class="tag">${escapeHTML(r.category || "Rezept")}</span>
+        ${r.origin ? `<span class="tag">${escapeHTML(r.origin)}</span>` : ""}
+      </div>
+    </div>
+  </article>`;
 }
-@media (max-width: 680px) {
-  .nav-links, .fav-pill { display: none; }
-  .bottom-nav { display: flex; }
-  .cat-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .cat-tile { padding: 12px 4px; }
-  .cat-tile span { font-size: 11px; }
-  main { padding: 16px 14px 30px; }
+function renderCatTiles(targetId, clickableFilter) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.innerHTML = CATEGORIES.map(c => `
+    <div class="cat-tile ${clickableFilter && activeCategory === c.name ? "active" : ""}" onclick="selectCategory('${escapeJS(c.name)}')">
+      <span class="cat-icon">${c.icon}</span>
+      <span>${escapeHTML(c.name)}</span>
+    </div>
+  `).join("");
 }
+
+function renderFullCategories() {
+  renderCatTiles("fullCatGrid", false);
+}
+
+function selectCategory(catName) {
+  activeCategory = catName;
+  showPage("recipes");
+  renderRecipes();
+}
+
+function resetCategoryFilter() {
+  activeCategory = "Alle";
+  const s = document.getElementById("searchInput");
+  if (s) s.value = "";
+  renderRecipes();
+}
+
+function renderHome() {
+  renderCatTiles("homeCatGrid", false);
+  const newGrid = document.getElementById("homeNewGrid");
+  if (newGrid) {
+    newGrid.innerHTML = recipes.length ? recipes.slice(0, 4).map(cardHTML).join("") : '<p class="empty">Noch keine Rezepte vorhanden.</p>';
+  }
+  const feat = document.getElementById("featuredSection");
+  if (feat && recipes.length > 0) {
+    const r = recipes[0];
+    const placeholder = getPlaceholderSVG();
+    feat.innerHTML = `
+      <div class="featured-box">
+        <img src="${escapeHTML(safeImage(r.image) || placeholder)}" alt="${escapeHTML(r.name)}">
+        <div>
+          <span class="tag" style="margin-bottom:8px;display:inline-block;">★ Rezept der Woche</span>
+          <h2 style="font-family:'Playfair Display',serif;margin:6px 0 10px;">${escapeHTML(r.name)}</h2>
+          <p style="color:var(--muted);margin:0 0 16px;">${escapeHTML(r.intro || "")}</p>
+          <div class="card-meta" style="margin-bottom:18px;">
+            <span>🕒 ${escapeHTML(r.total || "–")}</span>
+            <span>📊 ${escapeHTML(r.difficulty || "Einfach")}</span>
+            <span>🍽 ${r.servings} Portionen</span>
+          </div>
+          <button class="btn" onclick="openRecipe('${escapeJS(r.id)}')">Rezept ansehen →</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function renderRecipes() {
+  renderCatTiles("recipesCatGrid", true);
+  const heading = document.getElementById("recipesHeading");
+  if (heading) heading.textContent = activeCategory === "Alle" ? "Alle Rezepte" : "Kategorie: " + activeCategory;
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const filtered = recipes.filter(r =>
+    (activeCategory === "Alle" || r.category === activeCategory) &&
+    (r.name + " " + r.intro + " " + r.category + " " + (r.ingredients || []).join(" ")).toLowerCase().includes(q)
+  );
+  const grid = document.getElementById("allRecipesGrid");
+  if (grid) {
+    grid.innerHTML = filtered.length ? filtered.map(cardHTML).join("") : '<p class="empty">Keine passenden Rezepte gefunden.</p>';
+  }
+}
+
+function renderFavorites() {
+  const favs = recipes.filter(r => favorites.includes(r.id));
+  const grid = document.getElementById("favGrid");
+  if (grid) {
+    grid.innerHTML = favs.length ? favs.map(cardHTML).join("") : '<p class="empty">Du hast noch keine Rezepte mit ♥ markiert.</p>';
+  }
+}
+
+function openRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  showPage("detail");
+  const ingredients = (r.ingredients || []).map(x => `<li>${escapeHTML(x)}</li>`).join("");
+  const image = safeImage(r.image);
+  const isLiked = favorites.includes(r.id);
+  document.getElementById("detailContent").innerHTML = `
+    <article class="detail-card">
+      ${image ? `<img class="detail-hero-img" src="${escapeHTML(image)}" alt="${escapeHTML(r.name)}">` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <span class="tag">${escapeHTML(r.category || "Rezept")}</span>
+        <button class="fav-pill" onclick="toggleFavorite(event, '${escapeJS(r.id)}'); openRecipe('${escapeJS(r.id)}')">
+          <span style="color:var(--red);">${isLiked ? "♥" : "♡"}</span> ${isLiked ? "Gemerkt" : "Merken"}
+        </button>
+      </div>
+      <h2 class="detail-title">${escapeHTML(r.name)}</h2>
+      <p style="font-size:16px;color:var(--muted);margin-top:0;">${escapeHTML(r.intro || "")}</p>
+      <div class="info-grid">
+        <div class="info-pill"><small>Portionen</small><strong>${r.servings} Portionen</strong></div>
+        <div class="info-pill"><small>Vorbereitung</small><strong>${escapeHTML(r.prep || "–")}</strong></div>
+        ${r.bake && r.bake.trim() ? `<div class="info-pill"><small>Backzeit</small><strong>${escapeHTML(r.bake)}</strong></div>` : ""}
+        <div class="info-pill"><small>Gesamtzeit</small><strong>${escapeHTML(r.total || "–")}</strong></div>
+        <div class="info-pill"><small>Herkunft</small><strong>${escapeHTML(r.origin || "–")}</strong></div>
+        <div class="info-pill"><small>Schwierigkeit</small><strong>${escapeHTML(r.difficulty || "–")}</strong></div>
+      </div>
+      <h3>Zutaten</h3>
+      <label>Portionen anpassen</label>
+      <input type="number" id="portionInput" min="1" max="100" value="${r.servings}" style="max-width:160px;" onchange="scaleIngredients('${escapeJS(r.id)}')">
+      <ul class="ingredient-list" id="ingredientList">${ingredients}</ul>
+      <h3>Zubereitung</h3>
+      <div class="method-switch">
+        <button class="btn" id="tmButton" onclick="setMethod('tm','${escapeJS(r.id)}')">THERMOMIX® TM7</button>
+        <button class="btn btn-secondary" id="potButton" onclick="setMethod('pot','${escapeJS(r.id)}')">KLASSISCHER TOPF</button>
+      </div>
+      <div class="method-box" id="methodText"></div>
+      ${r.tips ? `<h3>Tipps</h3><p>${escapeHTML(r.tips)}</p>` : ""}
+    </article>`;
+  setMethod("tm", r.id);
+}
+
+function scaleIngredient(text, factor) {
+  return text.replace(/^(\s*)(\d+(?:[.,]\d+)?)(?=\s)/, (match, space, num) => {
+    return space + Number((Number(num.replace(",", ".")) * factor).toFixed(2)).toString().replace(".", ",");
+  });
+}
+
+function scaleIngredients(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  const target = Math.max(1, Math.min(100, Number(document.getElementById("portionInput").value) || r.servings));
+  document.getElementById("ingredientList").innerHTML = (r.ingredients || []).map(x => `<li>${escapeHTML(scaleIngredient(x, target / r.servings))}</li>`).join("");
+}
+
+function setMethod(method, id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById("methodText").textContent = method === "tm" ? r.tm : r.pot;
+  document.getElementById("tmButton").className = method === "tm" ? "btn" : "btn btn-secondary";
+  document.getElementById("potButton").className = method === "pot" ? "btn" : "btn btn-secondary";
+}
+
+function sendContactMsg() {
+  const name = document.getElementById("cName").value.trim();
+  const email = document.getElementById("cEmail").value.trim();
+  const msg = document.getElementById("cMsg").value.trim();
+  if (!name || !msg) { alert("Bitte gib deinen Namen und eine Nachricht ein."); return; }
+  const subject = encodeURIComponent("Rezept-Anfrage von " + name);
+  const body = encodeURIComponent("Name: " + name + "\nE-Mail: " + email + "\n\nNachricht:\n" + msg);
+  window.location.href = "mailto:vivian.kathy.fritschi@bluewin.ch?subject=" + subject + "&body=" + body;
+}
+/* Admin & Foto-Upload */
+async function checkAuth() {
+  const client = getDB();
+  if (!client) return;
+  const { data } = await client.auth.getSession();
+  currentUser = data?.session?.user || null;
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const loginBox = document.getElementById("loginBox");
+  const adminArea = document.getElementById("adminArea");
+  if (currentUser) {
+    loginBox.classList.add("hidden");
+    adminArea.classList.remove("hidden");
+    document.getElementById("adminUserEmail").textContent = "Angemeldet als " + currentUser.email;
+    renderEditor();
+  } else {
+    loginBox.classList.remove("hidden");
+    adminArea.classList.add("hidden");
+  }
+}
+
+async function loginAdmin() {
+  const client = getDB();
+  if (!client) { alert("Verbindung lädt noch, bitte kurz warten."); return; }
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPass").value;
+  if (!email || !password) { alert("Bitte gib E-Mail und Passwort ein."); return; }
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) { alert("Anmeldung fehlgeschlagen: " + error.message); return; }
+  currentUser = data.user;
+  document.getElementById("loginPass").value = "";
+  updateAuthUI();
+}
+
+async function logoutAdmin() {
+  const client = getDB();
+  if (client) await client.auth.signOut();
+  currentUser = null;
+  cancelForm();
+  updateAuthUI();
+}
+
+function previewSelectedFile(input) {
+  const file = input.files && input.files[0];
+  const prev = document.getElementById("fImagePreview");
+  const status = document.getElementById("uploadStatus");
+  if (!file) { prev.classList.add("hidden"); return; }
+  prev.src = URL.createObjectURL(file);
+  prev.classList.remove("hidden");
+  status.textContent = "Ausgewählt: " + file.name + " (wird beim Speichern hochgeladen)";
+}
+
+async function uploadImageToSupabase(file) {
+  const client = getDB();
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const fileName = "rezept-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
+  const { error } = await client.storage.from("recipe-images").upload(fileName, file, { upsert: true });
+  if (error) throw error;
+  const { data } = client.storage.from("recipe-images").getPublicUrl(fileName);
+  return data.publicUrl;
+}
+
+function renderEditor() {
+  const el = document.getElementById("editorList");
+  if (!el) return;
+  el.innerHTML = recipes.map(r => `
+    <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <strong>${escapeHTML(r.name)}</strong>
+        <p style="margin:2px 0 0;color:var(--muted);font-size:13px;">${escapeHTML(r.category || "")} · ${escapeHTML(r.total || "")}</p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="editRecipe('${escapeJS(r.id)}')">Bearbeiten</button>
+        <button class="btn btn-danger" onclick="deleteRecipe('${escapeJS(r.id)}')">Löschen</button>
+      </div>
+    </div>`).join("");
+}
+
+function clearForm() {
+  ["fName", "fIntro", "fImage", "fPrep", "fBake", "fTotal", "fOrigin", "fIngredients", "fTM", "fPot", "fTips"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("fServings").value = 4;
+  document.getElementById("fDifficulty").value = "Einfach";
+  document.getElementById("fCategory").value = "Hauptgerichte";
+  document.getElementById("fImageFile").value = "";
+  document.getElementById("fImagePreview").classList.add("hidden");
+  document.getElementById("uploadStatus").textContent = "Wähle ein Bild aus deiner Fotomediathek aus (oder gib unten eine Bild-URL ein).";
+}
+
+function newRecipe() {
+  document.getElementById("formTitle").textContent = "Neues Rezept hinzufügen";
+  document.getElementById("recipeForm").classList.remove("hidden");
+  clearForm();
+  document.getElementById("editId").value = "";
+  document.getElementById("recipeForm").scrollIntoView({ behavior: "smooth" });
+}
+
+function editRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  clearForm();
+  document.getElementById("formTitle").textContent = "Rezept bearbeiten";
+  document.getElementById("recipeForm").classList.remove("hidden");
+  document.getElementById("editId").value = r.id;
+  document.getElementById("fName").value = r.name || "";
+  document.getElementById("fIntro").value = r.intro || "";
+  document.getElementById("fImage").value = r.image || "";
+  if (r.image) {
+    const prev = document.getElementById("fImagePreview");
+    prev.src = r.image;
+    prev.classList.remove("hidden");
+  }
+  document.getElementById("fServings").value = r.servings || 4;
+  document.getElementById("fPrep").value = r.prep || "";
+  document.getElementById("fBake").value = r.bake || "";
+  document.getElementById("fTotal").value = r.total || "";
+  document.getElementById("fOrigin").value = r.origin || "";
+  document.getElementById("fDifficulty").value = r.difficulty || "Einfach";
+  document.getElementById("fCategory").value = r.category || "Hauptgerichte";
+  document.getElementById("fIngredients").value = (r.ingredients || []).join("\n");
+  document.getElementById("fTM").value = r.tm || "";
+  document.getElementById("fPot").value = r.pot || "";
+  document.getElementById("fTips").value = r.tips || "";
+  document.getElementById("recipeForm").scrollIntoView({ behavior: "smooth" });
+}
+
+async function saveRecipe() {
+  const client = getDB();
+  if (!client || !currentUser) { alert("Bitte melde dich zuerst an."); return; }
+  const name = document.getElementById("fName").value.trim();
+  if (!name) { alert("Bitte gib einen Rezeptnamen ein."); return; }
+
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Wird gespeichert ...";
+
+  try {
+    let imageUrl = document.getElementById("fImage").value.trim();
+    const fileInput = document.getElementById("fImageFile");
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      saveBtn.textContent = "Foto wird hochgeladen ...";
+      imageUrl = await uploadImageToSupabase(fileInput.files[0]);
+      document.getElementById("fImage").value = imageUrl;
+    }
+
+    const id = document.getElementById("editId").value;
+    const recipe = {
+      name,
+      intro: document.getElementById("fIntro").value.trim(),
+      image: imageUrl,
+      servings: Math.max(1, Number(document.getElementById("fServings").value) || 4),
+      prep: document.getElementById("fPrep").value.trim(),
+      bake: document.getElementById("fBake").value.trim(),
+      total: document.getElementById("fTotal").value.trim(),
+      origin: document.getElementById("fOrigin").value.trim(),
+      difficulty: document.getElementById("fDifficulty").value,
+      category: document.getElementById("fCategory").value || "Hauptgerichte",
+      ingredients: document.getElementById("fIngredients").value.split("\n").map(x => x.trim()).filter(Boolean),
+      tm: document.getElementById("fTM").value.trim(),
+      pot: document.getElementById("fPot").value.trim(),
+      tips: document.getElementById("fTips").value.trim()
+    };
+
+    const payload = mapToDB(recipe);
+    const isExistingUUID = id && /^[0-9a-f-]{36}$/i.test(id);
+
+    const res = isExistingUUID
+      ? await client.from("recipes").update(payload).eq("id", id)
+      : await client.from("recipes").insert([payload]);
+
+    if (res.error) throw res.error;
+
+    document.getElementById("recipeForm").classList.add("hidden");
+    await fetchRecipes();
+    alert("Dein Rezept wurde online gespeichert!");
+  } catch (err) {
+    alert("Fehler beim Speichern: " + err.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Rezept & Foto speichern";
+  }
+}
+
+async function deleteRecipe(id) {
+  const client = getDB();
+  if (!client || !currentUser) { alert("Bitte melde dich zuerst an."); return; }
+  const r = recipes.find(x => x.id === id);
+  if (!r || !confirm("Möchtest du das Rezept «" + r.name + "» wirklich löschen?")) return;
+
+  const isExistingUUID = id && /^[0-9a-f-]{36}$/i.test(id);
+  if (!isExistingUUID) {
+    recipes = recipes.filter(x => x.id !== id);
+    refreshAll();
+    return;
+  }
+
+  try {
+    const { error } = await client.from("recipes").delete().eq("id", id);
+    if (error) throw error;
+    await fetchRecipes();
+  } catch (err) {
+    alert("Fehler beim Löschen: " + err.message);
+  }
+}
+
+function cancelForm() {
+  document.getElementById("recipeForm").classList.add("hidden");
+}
+
+setTimeout(function() {
+  checkAuth();
+  fetchRecipes();
+}, 400);
+</script>
+</body>
+</html>
