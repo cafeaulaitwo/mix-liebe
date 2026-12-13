@@ -263,6 +263,24 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--text); }
 .bottom-nav button { background: transparent; border: 0; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 8px; }
 .bottom-nav button.active { color: var(--green); font-weight: 700; }
 .bottom-nav span.b-icon { font-size: 18px; }
+footer { text-align: center; padding: 32px 16px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); background: var(--white); margin-top: 40px; }
+.empty { text-align: center; padding: 36px; color: var(--muted); }
+.hidden { display: none !important; }
+@media (max-width: 900px) {
+  .cat-grid { grid-template-columns: repeat(4, 1fr); }
+  .featured-box { grid-template-columns: 1fr; }
+  .hero-note { display: none; }
+}
+@media (max-width: 680px) {
+  .nav-links, .fav-pill { display: none; }
+  .bottom-nav { display: flex; }
+  .cat-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cat-tile { padding: 12px 4px; }
+  .cat-tile span { font-size: 11px; }
+  main { padding: 16px 14px 30px; }
+}
+</style>
+</head>
 <body>
 
 <header class="topbar">
@@ -472,9 +490,45 @@ label { display: block; font-weight: 600; font-size: 13px; color: var(--text); }
         </div>
 
         <label>Zutaten (eine Zutat pro Zeile)</label>
+        <textarea id="fIngredients" placeholder="500 g Kürbis
+1 Zwiebel
+700 ml Gemüsebouillon"></textarea>
+
+        <label>Zubereitung THERMOMIX® TM7</label>
+        <textarea id="fTM" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Zubereitung KLASSISCHER TOPF</label>
+        <textarea id="fPot" placeholder="Schritt für Schritt ..."></textarea>
+
+        <label>Tipps</label>
+        <textarea id="fTips" placeholder="Deine Tipps zum Rezept ..."></textarea>
+
+        <div class="form-actions">
+          <button class="btn" id="saveBtn" onclick="saveRecipe()">Rezept &amp; Foto speichern</button>
+          <button class="btn btn-secondary" onclick="cancelForm()">Abbrechen</button>
+        </div>
+      </div>
+
+      <div id="editorList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button id="bnav-home" class="active" onclick="showPage('home')"><span class="b-icon">⌂</span>Startseite</button>
+  <button id="bnav-recipes" onclick="showPage('recipes')"><span class="b-icon">📖</span>Rezepte</button>
+  <button id="bnav-categories" onclick="showPage('categories')"><span class="b-icon">⊞</span>Kategorien</button>
+  <button id="bnav-favorites" onclick="showPage('favorites')"><span class="b-icon">♡</span>Favoriten</button>
+  <button id="bnav-editor" onclick="showPage('editor')"><span class="b-icon">•••</span>Mehr / Admin</button>
+</nav>
+
+<footer>
+  <strong>Mix Liebe Rezept</strong> · Kochen. Geniessen. Teilen. ♥
+</footer>
+
 <script>
 const SUPABASE_URL = "https://" + "feovpnkxqysqrulqiess.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlb3Zwbmt4cXlzcXJ1bHFpZXNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5ODkxNTYsImV4cCI6MjA5MTU2NTE1Nn0.d196sN6y-wY47fD3C58d6b7p51xW4H52r8P5K0Xk1w0";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZlb3Zwbmt4cXlzcXJ1bHFpZXNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NDY2OTMsImV4cCI6MjExMDMyMjY5M30.t7Bs1BAGs9F47IUhzd6byaSCW06zfJpp_gF-K0Xk1w0";
 let db = null;
 
 function getPlaceholderSVG() {
@@ -528,7 +582,6 @@ const defaultRecipes = [
     tips: "Für eine besonders feine Mousse hochwertige dunkle Schokolade verwenden."
   }
 ];
-
 let recipes = [];
 let favorites = JSON.parse(localStorage.getItem("mixLiebeFavs") || "[]");
 let activeCategory = "Alle";
@@ -632,6 +685,7 @@ function escapeJS(val) {
 function safeImage(url) {
   return url && /^https?:\/\//i.test(url) ? url : "";
 }
+
 function showPage(page) {
   ["home", "recipes", "categories", "favorites", "about", "contact", "detail", "editor"].forEach(p => {
     const el = document.getElementById("page-" + p);
@@ -652,7 +706,7 @@ function openSearch() {
 }
 
 function cardHTML(r) {
-  const placeholder = getPlaceholderSVG();
+  const placeholder = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://' + 'www.w3.org/2000/svg" width="600" height="400"><rect width="100%" height="100%" fill="#eef2eb"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="24" fill="#3b523b">Mix Liebe Rezept</text></svg>');
   const isLiked = favorites.includes(r.id);
   return `<article class="recipe-card" onclick="openRecipe('${escapeJS(r.id)}')">
     <div class="card-img-wrap">
@@ -710,7 +764,7 @@ function renderHome() {
   const feat = document.getElementById("featuredSection");
   if (feat && recipes.length > 0) {
     const r = recipes[0];
-    const placeholder = getPlaceholderSVG();
+    const placeholder = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://' + 'www.w3.org/2000/svg" width="600" height="400"><rect width="100%" height="100%" fill="#eef2eb"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Georgia,serif" font-size="24" fill="#3b523b">Mix Liebe Rezept</text></svg>');
     feat.innerHTML = `
       <div class="featured-box">
         <img src="${escapeHTML(safeImage(r.image) || placeholder)}" alt="${escapeHTML(r.name)}">
@@ -729,7 +783,6 @@ function renderHome() {
     `;
   }
 }
-
 function renderRecipes() {
   renderCatTiles("recipesCatGrid", true);
   const heading = document.getElementById("recipesHeading");
